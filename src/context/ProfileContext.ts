@@ -1,4 +1,3 @@
-import { addOneUserWallets } from "@/functions/wallets/add-one-user-wallet";
 import { getOneUserWallets } from "@/functions/wallets/get-one-wallet-by-id";
 import { ProfileData } from "@/schemas/profile";
 import { UserWallet } from "@/schemas/wallets";
@@ -12,8 +11,9 @@ import React, { createContext, useContext, useMemo } from "react";
 
 type ProfileContextType = {
     profileData: ProfileData,
-    userWallet: UserWallet,
+    userWallet: UserWallet | null,
     refreshProfile: () => void,
+    refreshWallet: () => Promise<unknown>,
 }
 
 const ProfileContext = createContext<ProfileContextType | null>(null);
@@ -21,6 +21,7 @@ const ProfileContext = createContext<ProfileContextType | null>(null);
 export const ProfileProvider = ({ children }: { children: React.ReactNode }) => {
     const [profileData, setProfileData] = React.useState<ProfileData | null>(null)
     const [userWallet, setUserWallet] = React.useState<UserWallet | null>(null)
+    const lastWalletErrorToast = React.useRef(0)
 
     const getProfile = async () => {
         const profile = await getProfileData();
@@ -35,31 +36,36 @@ export const ProfileProvider = ({ children }: { children: React.ReactNode }) => 
     }, [])
 
 
-    async function fetchUserWallet() {
+    async function fetchUserWallet(): Promise<UserWallet | null> {
+        const userId = profileData?.id
+        if (!userId) {
+            return null
+        }
         try {
-            const response = await getOneUserWallets(profileData?.id as string)
+            const response = await getOneUserWallets(userId)
             return response.data
         } catch (error: any) {
-            if (error.statusCode == 404) {
-                const _response = await addOneUserWallets()
-                return _response.data
+            const now = Date.now()
+            if (now - lastWalletErrorToast.current > 30_000) {
+                lastWalletErrorToast.current = now
+                showToast("error", error?.message || "Failed to load user wallet")
             }
-            showToast("error", "Failed to load user wallet")
+            return null
         }
     }
     const fetchUserWalletQuery = useQuery({
-        queryKey: ["fetchUserWallet", profileData],
+        queryKey: ["userWallet", profileData?.id],
         queryFn: fetchUserWallet,
-        enabled: profileData != null,
+        enabled: profileData?.id != null,
         refetchInterval: 1000 * 60 * 5, // Refetch every 5 minutes
         refetchOnWindowFocus: true, // Refetch when the window regains focus
         refetchOnReconnect: true, // Refetch when the device reconnects to the internet
     })
     React.useEffect(() => {
-        if (fetchUserWalletQuery.data && fetchUserWalletQuery.status == "success") {
+        if (fetchUserWalletQuery.data) {
             setUserWallet(fetchUserWalletQuery.data as UserWallet)
         }
-    }, [fetchUserWalletQuery.data, fetchUserWalletQuery.status])
+    }, [fetchUserWalletQuery.data])
 
 
     const value = useMemo(
@@ -67,8 +73,9 @@ export const ProfileProvider = ({ children }: { children: React.ReactNode }) => 
             profileData,
             userWallet,
             refreshProfile: getProfile,
+            refreshWallet: fetchUserWalletQuery.refetch,
         }),
-        [userWallet, profileData]
+        [userWallet, profileData, fetchUserWalletQuery.refetch]
     );
 
     return React.createElement(ProfileContext.Provider, { value: value as any }, children);

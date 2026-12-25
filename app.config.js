@@ -23,7 +23,7 @@ module.exports = {
       },
       "googleServicesFile": "./google-services.json",
       "package": "com.TapMark.regular",
-      "versionCode": 15,
+      "versionCode": 16,
     },
     "web": {
       "favicon": "./assets/favicon.png"

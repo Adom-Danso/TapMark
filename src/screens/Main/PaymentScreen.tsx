@@ -189,6 +189,7 @@ const PaymentScreen = ({ route, navigation }: any) => {
   const exitToHome = () => {
     queryClient.invalidateQueries({ queryKey: ['pendingRequests'] });
     queryClient.invalidateQueries({ queryKey: ['searchOrders'] });
+    queryClient.invalidateQueries({ queryKey: ['userWallet'] });
     navigation.reset({
       index: 0,
       routes: [{ name: 'CartIndex' }],
