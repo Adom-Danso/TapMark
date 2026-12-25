@@ -144,7 +144,7 @@ const StoreDetailsScreen = ({ route, navigation }: StoreDetailsScreenProps) => {
     navigation.navigate('ItemDetails', {
       id: item.id,
       name: item.name,
-      imageUri: generateImageUrl((item as StoreItem).photo.fileStoragePath),
+      imageUri: generateImageUrl((item as StoreItem).photo?.fileStoragePath ?? ''),
       description: (item as StoreItem).description,
       price: (item as StoreItem).price,
     });
@@ -152,7 +152,7 @@ const StoreDetailsScreen = ({ route, navigation }: StoreDetailsScreenProps) => {
 
   const renderItemCard = (item: StoreItem) => (
     <Pressable key={item.id} style={styles.itemCard} onPress={() => handleItemPress(item)}>
-      <Image source={{ uri: generateImageUrl(item.photo.fileStoragePath) }} style={styles.itemImage} resizeMode="cover" />
+      <Image source={{ uri: generateImageUrl(item.photo?.fileStoragePath ?? '') }} style={styles.itemImage} resizeMode="cover" />
       <View style={styles.itemBody}>
         <Text style={styles.itemTitle} numberOfLines={2}>
           {item.name}

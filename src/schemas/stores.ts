@@ -21,7 +21,7 @@ export type Store = {
     averageRating: number;
     isOpen: boolean;
     isOpenOverride?: boolean | null;
-    coverPhoto: FileMetadata;
+    coverPhoto?: FileMetadata | null;
     workingHours: WorkingHours[];
     isAvailableOnHolidays: boolean;
     searchMatchType: "both" | "item" | "store";

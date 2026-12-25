@@ -13,7 +13,7 @@ export type StoreItem = {
     isDeleted: boolean;
     averageRating: number;
     ratingCount: number;
-    photo: FileMetadata;
+    photo?: FileMetadata | null;
     isSoldPerUnit: boolean;
     extras?: StoreItemExtra[];
 }

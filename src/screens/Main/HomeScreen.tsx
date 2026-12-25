@@ -104,7 +104,7 @@ const HomeScreen = ({ navigation }: { navigation: any }) => {
     navigation.navigate('StoreDetails', {
       id: item.id,
       name: item.name,
-      imageUri: generateImageUrl((item as Store).coverPhoto.fileStoragePath),
+      imageUri: generateImageUrl((item as Store).coverPhoto?.fileStoragePath ?? ''),
       rating: item.averageRating,
       isOpen: (item as Store).isOpen,
       averageRating: (item as Store).averageRating,

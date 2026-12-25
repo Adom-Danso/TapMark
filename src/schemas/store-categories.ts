@@ -8,5 +8,5 @@ export type StoreCategories = {
     createdAt: string;
     updatedAt: string;
     isDeleted: string;
-    photo: FileMetadata
+    photo?: FileMetadata | null
 }

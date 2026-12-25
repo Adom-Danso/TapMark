@@ -233,7 +233,7 @@ const SectionListScreen = ({ navigation, route }: { navigation: any; route: any 
     navigation.navigate('StoreDetails', {
       id: item.id,
       name: item.name,
-      imageUri: generateImageUrl(item.coverPhoto.fileStoragePath),
+      imageUri: generateImageUrl(item.coverPhoto?.fileStoragePath ?? ''),
       rating: item.averageRating,
       isOpen: item.isOpen,
       averageRating: item.averageRating,

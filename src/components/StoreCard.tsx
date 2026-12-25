@@ -264,8 +264,8 @@ const StoreCard = ({
       onPress={handlePress}
     >
       <ImageWrap style={{ height: sizePreset.imageHeight }}>
-        {(data as Store).coverPhoto.fileStoragePath ? (
-          <CardImage source={{ uri: generateImageUrl((data as Store).coverPhoto.fileStoragePath) }} resizeMode="cover" />
+        {(data as Store).coverPhoto?.fileStoragePath ? (
+          <CardImage source={{ uri: generateImageUrl((data as Store).coverPhoto?.fileStoragePath ?? '') }} resizeMode="cover" />
         ) : (
           <View />
         )}

@@ -40,7 +40,7 @@ const CategoryStrip = ({
   const renderItem = ({ item, index }: { item: StoreCategories, index: number }) => (
     <CategoryTile
       label={item.name}
-      imageUri={generateImageUrl(item.photo.fileStoragePath)}
+      imageUri={generateImageUrl(item.photo?.fileStoragePath ?? '')}
       imageSize={tileSize}
       onPress={
         () => {
