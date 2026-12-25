@@ -10,7 +10,9 @@ export type RequestBody = {
     deliveryFee: number, 
     serviceFee: number,
     paymentTiming: "upfront" | "cash_on_delivery",
-    deliveryAddressGpsLocation: BackendGpsLocation
+    deliveryAddressGpsLocation: BackendGpsLocation,
+    paymentMethod?: string,
+    deliveryInstructions?: string,
 }
 
 export async function addOneTempOrder(

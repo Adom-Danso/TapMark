@@ -20,6 +20,7 @@ export type TempOrders = {
     paymentTiming: "upfront" | "cash_on_delivery";
     deliveryInstructions?: string;
     paymentMethod: string;
+    hasSellerAccepted?: boolean | null;
 }   
 
 export type Order = {

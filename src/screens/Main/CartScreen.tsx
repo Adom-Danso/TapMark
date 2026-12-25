@@ -80,14 +80,25 @@ const CartScreen = () => {
       showToast("error", "Order Failed", error.message || "An error occurred while initiating your order. Please try again.");
     },
     onSuccess: (data) => {
-      // setTimeout(() => {
-      //   navigation.navigate('Payment', { paymentType: paymentMethod, tempOrderId: data.data.id, amountToPay: cartInvoice?.totalAmount });
-      // }, 100);
-      // updateCartMutation.mutate({ isOrderCompleted: true })
       setConfirmationType("success")
       setTimeout(() => {
         setConfirmationModalVisible(false);
       }, 300);
+
+      if (data.data.hasSellerAccepted === true) {
+        setTimeout(() => {
+          (navigation as any).navigate('Payment', {
+            paymentType: data.data.paymentMethod || paymentMethod,
+            tempOrderId: data.data.id,
+            cartId: data.data.cartId,
+            amountToPay: cartInvoice?.totalAmount,
+            deliveryLat: currentLocation?.latitude,
+            deliveryLng: currentLocation?.longitude,
+          });
+        }, 300);
+        return;
+      }
+
       showToast("info", "You will be notified to proceed to payment")
     }
   });
@@ -106,6 +117,7 @@ const CartScreen = () => {
       serviceFee: cartInvoice?.serviceFee,
       deliveryInstructions: instructions,
       paymentTiming: "upfront",
+      paymentMethod,
     } as RequestBody)
   }
 
@@ -740,6 +752,7 @@ const CartScreen = () => {
             serviceFee: cartInvoice?.serviceFee,
             deliveryInstructions: instructions,
             paymentTiming: "upfront",
+            paymentMethod,
           } as RequestBody)}
         />
       </KeyboardAwareScrollView>

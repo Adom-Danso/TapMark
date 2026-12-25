@@ -21,6 +21,7 @@ import React from 'react';
 import { getTokens } from '@/utils/tokens';
 import CustomSplashScreen from './src/screens/Main/SplashScreen';
 import { navigationRef } from './src/navigation/navigationRef';
+import { AccessGateProvider } from './src/context/AccessGateContext';
 
 
 const queryClient = new QueryClient();
@@ -39,12 +40,10 @@ Notifications.setNotificationHandler({
 export default function App() {
   const [isAppReady, setIsAppReady] = useState(false)
   const [initialScreen, setInitialScreen] = useState('Welcome');
+  const lastNotificationResponse = Notifications.useLastNotificationResponse();
+  const handledNotificationId = React.useRef<string | null>(null);
 
   React.useEffect(() => {
-    const responseListener = Notifications.addNotificationResponseReceivedListener(response => {
-      // navigate to appropriate screen based on notification response
-    });
-
     const prepareApp = async () => {
       try {
         const { accessToken, refreshToken } = await getTokens();
@@ -61,10 +60,61 @@ export default function App() {
       }
     }
     prepareApp();
-    return () => {
-      responseListener.remove();
-    };
   }, [])
+
+  React.useEffect(() => {
+    if (!lastNotificationResponse) {
+      return;
+    }
+
+    const request = lastNotificationResponse.notification.request;
+    if (handledNotificationId.current === request.identifier) {
+      return;
+    }
+    handledNotificationId.current = request.identifier;
+
+    const data = request.content.data as {
+      type?: string;
+      temp_order_id?: string;
+      cart_id?: string;
+      cartId?: string;
+      payment_method?: string;
+      delivery_address_gps_location?: { lat?: number; lng?: number };
+    };
+
+    if (data?.type === 'pending-payment' && data.temp_order_id) {
+      const navigateToPayment = () => {
+        (navigationRef as any).navigate('Main', {
+          screen: 'Cart',
+          params: {
+            screen: 'Payment',
+            params: {
+              paymentType: data.payment_method || 'mobile-money',
+              tempOrderId: data.temp_order_id,
+              cartId: data.cart_id || data.cartId,
+              deliveryLat: data.delivery_address_gps_location?.lat,
+              deliveryLng: data.delivery_address_gps_location?.lng,
+            },
+          },
+        });
+      };
+
+      if (navigationRef.isReady()) {
+        navigateToPayment();
+        Notifications.clearLastNotificationResponse();
+      } else {
+        // Cold start: wait for the navigation container to mount.
+        const timeout = setTimeout(() => {
+          navigateToPayment();
+          Notifications.clearLastNotificationResponse();
+        }, 750);
+        return () => clearTimeout(timeout);
+      }
+      return;
+    }
+
+    Notifications.clearLastNotificationResponse();
+  }, [lastNotificationResponse])
 
   React.useEffect(() => {
     if (isAppReady) {
@@ -80,26 +130,28 @@ export default function App() {
     <SafeAreaProvider>
       <KeyboardProvider>
         <QueryClientProvider client={queryClient}>
-          <FavoritesProvider>
-            <PaymentMethodsProvider>
-              <NavigationContainer ref={navigationRef}>
+          <AccessGateProvider>
+            <FavoritesProvider>
+              <PaymentMethodsProvider>
+                <NavigationContainer ref={navigationRef}>
 
-                <Stack.Navigator
-                  initialRouteName={initialScreen}
-                  screenOptions={{ headerShown: false, animation: 'slide_from_right' }}
-                >
-                  <Stack.Screen name="Welcome" component={WelcomePage} />
-                  <Stack.Screen name="Login" component={LoginPage} />
-                  <Stack.Screen name="Signup" component={SignupPage} />
-                  <Stack.Screen name="ForgotPassword" component={ForgotPasswordPage} />
-                  <Stack.Screen name="Otp" component={OtpPage} />
-                  <Stack.Screen name="Splash" component={CustomSplashScreen} />
-                  <Stack.Screen name="Main" component={BottomTabs} />
-                </Stack.Navigator>
-                <Toast />
-              </NavigationContainer>
-            </PaymentMethodsProvider>
-          </FavoritesProvider>
+                  <Stack.Navigator
+                    initialRouteName={initialScreen}
+                    screenOptions={{ headerShown: false, animation: 'slide_from_right' }}
+                  >
+                    <Stack.Screen name="Welcome" component={WelcomePage} />
+                    <Stack.Screen name="Login" component={LoginPage} />
+                    <Stack.Screen name="Signup" component={SignupPage} />
+                    <Stack.Screen name="ForgotPassword" component={ForgotPasswordPage} />
+                    <Stack.Screen name="Otp" component={OtpPage} />
+                    <Stack.Screen name="Splash" component={CustomSplashScreen} />
+                    <Stack.Screen name="Main" component={BottomTabs} />
+                  </Stack.Navigator>
+                  <Toast />
+                </NavigationContainer>
+              </PaymentMethodsProvider>
+            </FavoritesProvider>
+          </AccessGateProvider>
         </QueryClientProvider>
       </KeyboardProvider>
     </SafeAreaProvider>

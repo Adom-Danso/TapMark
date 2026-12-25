@@ -25,6 +25,7 @@ import { showToast } from '@/utils/notifications';
 import { checkPaymentStatus } from '@/functions/payments/check-payment-status';
 import { deleteOneTempOrder } from '@/functions/orders/delete-one-temp-order';
 import { updateOneCart } from '@/functions/cart/update-one-cart';
+import { getCartInvoice } from '@/functions/cart/get-cart-invoice';
 import { useLocation } from '@/context/LocationContext';
 
 const METHOD_TYPE_LABELS = {
@@ -111,6 +112,10 @@ const SelectableMethodCard = ({ method, isSelected, onSelect }: { method: any; i
 type PaymentScreenParams = {
   paymentType: string;
   tempOrderId: string;
+  cartId?: string;
+  amountToPay?: number;
+  deliveryLat?: number;
+  deliveryLng?: number;
 }
 
 /**
@@ -128,9 +133,11 @@ const PaymentScreen = ({ route, navigation }: any) => {
   const { profileData } = useProfile()
   const { activeCartId, resetCart } = useCart()
 
-  // Get payment type from route params (passed from CartScreen)
-  const { paymentType, tempOrderId, amountToPay } = route.params || {};
+  // Get payment type from route params (passed from CartScreen or a notification)
+  const { paymentType, tempOrderId, amountToPay, cartId, deliveryLat, deliveryLng } = route.params || {};
   const paymentTypeLabel = METHOD_TYPE_LABELS[paymentType as keyof typeof METHOD_TYPE_LABELS] || 'payment';
+  const effectiveCartId = cartId || activeCartId;
+  const [resolvedAmountToPay, setResolvedAmountToPay] = useState<number | undefined>(amountToPay);
 
   // State management
   const [selectedMethod, setSelectedMethod] = useState<any>(null);
@@ -145,6 +152,36 @@ const PaymentScreen = ({ route, navigation }: any) => {
   const isExitingRef = useRef(false)
 
   const queryClient = useQueryClient();
+
+  useEffect(() => {
+    setResolvedAmountToPay(amountToPay);
+  }, [amountToPay]);
+
+  useEffect(() => {
+    if (resolvedAmountToPay !== undefined && resolvedAmountToPay !== null) {
+      return;
+    }
+    if (!cartId || typeof deliveryLat !== 'number' || typeof deliveryLng !== 'number') {
+      return;
+    }
+
+    let cancelled = false;
+    getCartInvoice(cartId, deliveryLng, deliveryLat)
+      .then((invoice) => {
+        if (!cancelled) {
+          setResolvedAmountToPay(invoice.data.totalAmount);
+        }
+      })
+      .catch((error: any) => {
+        if (!cancelled) {
+          showToast('error', error.message || 'Failed to load the order total.');
+        }
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [cartId, deliveryLat, deliveryLng, resolvedAmountToPay]);
 
   // Invalidate order/request caches (covers OrdersScreen, PendingRequests and the
   // Home ongoing-orders carousel), reset the Cart stack to its root so the tab
@@ -178,11 +215,15 @@ const PaymentScreen = ({ route, navigation }: any) => {
     mutationKey: ["updateCart"],
     mutationFn: async (payload: any) => {
       setConfirmationModalVisible(true);
-      const response = await updateOneCart(payload, activeCartId as string)
+      const response = await updateOneCart(payload, effectiveCartId as string)
       return response
     },
     onSuccess: async (data) => {
-      await resetCart();
+      // Payment can be opened from a notification for an older cart. Do not
+      // discard the cart the customer is currently building in that case.
+      if (!activeCartId || activeCartId === effectiveCartId) {
+        await resetCart();
+      }
       addLocation(currentLocation!);
       setTimeout(() => {
         setConfirmationModalVisible(false);
@@ -444,7 +485,7 @@ const PaymentScreen = ({ route, navigation }: any) => {
             Choose your {paymentTypeLabel} method
           </Text>
           <Text style={styles.subtitle}>
-            You will be paying {amountToPay}
+            You will be paying {resolvedAmountToPay ?? '...'}
           </Text>
         </View>
 
@@ -502,13 +543,13 @@ const PaymentScreen = ({ route, navigation }: any) => {
               addOnePaymentMutation.mutate({
                 userId: profileData.id,
                 paymentMethod: paymentType,
-                amount: amountToPay,
+                amount: resolvedAmountToPay as number,
                 tempOrderId: tempOrderId,
-                cartId: activeCartId as string,
+                cartId: effectiveCartId as string,
               });
             }}
             activeOpacity={0.9}
-            disabled={!selectedMethod}
+            disabled={!selectedMethod || resolvedAmountToPay === undefined}
           >
             {addOnePaymentMutation.isPending ? (
               <ActivityIndicator size="small" color="#fff" />

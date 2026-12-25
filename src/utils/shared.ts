@@ -1,4 +1,4 @@
-import { WorkingHours } from "@/schemas/stores";
+import { Store, WorkingHours } from "@/schemas/stores";
 
 export type GpsPoint = {
 	lat: number;
@@ -75,29 +75,58 @@ export function parseWorkingHoursTime(value: string): number | null {
 	return hours * 60 + minutes;
 }
 
-export function checkWhetherStoreOpenedToday(workingHours: WorkingHours[]) {	const today = new Date();
-	const dayName = today.toLocaleDateString('en-US', { weekday: 'long' }).toLowerCase();
+export function isStoreOpenNow(store: Store, now: Date = new Date()): boolean {
+	if (store.isOpenOverride !== null && store.isOpenOverride !== undefined) {
+		return store.isOpenOverride;
+	}
+
+	if (Array.isArray(store.workingHours) && store.workingHours.length > 0) {
+		return checkWhetherStoreOpenedToday(store.workingHours, now);
+	}
+
+	return Boolean(store.isOpen);
+}
+
+export function checkWhetherStoreOpenedToday(workingHours: WorkingHours[], now: Date = new Date()) {
+	const dayNames = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
+	const byDay: Record<string, { open?: string; closes?: string }> = {};
 
 	for (const entry of workingHours) {
 		const [day, hours] = Object.entries(entry)[0] ?? [];
-		if (!day || !hours) {
-			continue;
+		if (day && hours) {
+			byDay[day.toLowerCase()] = hours;
+		}
+	}
+
+	const nowMinutes = now.getHours() * 60 + now.getMinutes();
+	const todayName = dayNames[now.getDay()];
+	const yesterdayName = dayNames[(now.getDay() + 6) % 7];
+
+	const toRange = (hours?: { open?: string; closes?: string }) => {
+		if (!hours?.open || !hours?.closes) {
+			return null;
 		}
 
-		if (day.toLowerCase() !== dayName) {
-			continue;
+		const opens = parseWorkingHoursTime(hours.open);
+		const closes = parseWorkingHoursTime(hours.closes);
+		return opens === null || closes === null ? null : { opens, closes };
+	};
+
+	const todayRange = toRange(byDay[todayName]);
+	if (todayRange) {
+		const { opens, closes } = todayRange;
+		if (closes >= opens) {
+			if (nowMinutes >= opens && nowMinutes <= closes) {
+				return true;
+			}
+		} else if (nowMinutes >= opens || nowMinutes <= closes) {
+			return true;
 		}
+	}
 
-		const openMinutes = parseWorkingHoursTime(hours.open);
-		const closeMinutes = parseWorkingHoursTime(hours.closes);
-		if (openMinutes === null || closeMinutes === null) {
-			return false;
-		}
-
-		const now = new Date();
-		const nowMinutes = now.getHours() * 60 + now.getMinutes();
-
-		return nowMinutes > openMinutes && nowMinutes < closeMinutes;
+	const yesterdayRange = toRange(byDay[yesterdayName]);
+	if (yesterdayRange && yesterdayRange.closes < yesterdayRange.opens && nowMinutes <= yesterdayRange.closes) {
+		return true;
 	}
 
 	return false;

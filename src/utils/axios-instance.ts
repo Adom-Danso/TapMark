@@ -4,6 +4,7 @@ import { Platform } from 'react-native';
 
 import { getTokens, saveTokens } from '@/utils/tokens';
 import { handleUnauthorized } from '@/utils/logout';
+import { extractAccessGatePayload, reportAccessGate } from '@/utils/access-gate';
 
 const APP_TYPE = 'regular'; // regular | seller | service_courier
 const APP_VERSION = Constants.expoConfig?.version ?? 'unknown';
@@ -75,6 +76,11 @@ axiosInstance.interceptors.response.use(
         return response;
     },
     error => {
+        const gatePayload = extractAccessGatePayload(error);
+        if (gatePayload) {
+            reportAccessGate(gatePayload);
+        }
+
         if (error.response?.status === 401) {
             const url = error.config?.url ?? '';
             const isAuthEndpoint = AUTH_ENDPOINTS.some(endpoint => url.includes(endpoint));

@@ -6,7 +6,7 @@ import styled from 'styled-components/native';
 import { AUTH_COLORS, AUTH_RADII, AUTH_SPACING } from '../screens/auth/authTheme';
 import { Store } from '@/schemas/stores';
 import { StoreItem } from '@/schemas/store-items';
-import { checkWhetherStoreOpenedToday, generateImageUrl } from '@/utils/shared';
+import { generateImageUrl, isStoreOpenNow } from '@/utils/shared';
 
 const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 
@@ -188,12 +188,7 @@ const StoreCard = ({
       return false;
     }
 
-    const store = data as Store;
-    if (Array.isArray(store.workingHours) && store.workingHours.length > 0) {
-      return checkWhetherStoreOpenedToday(store.workingHours);
-    }
-
-    return Boolean(store.isOpen);
+    return isStoreOpenNow(data as Store);
   }, [data, isItem]);
 
   const isAvailableOnHolidays = useMemo(() => {

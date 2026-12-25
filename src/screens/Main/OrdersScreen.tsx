@@ -203,7 +203,14 @@ const OrdersScreen = ({route}: OrdersScreenProps) => {
             .then(data => {
               if (data) {
                 setTimeout(() => {
-                  navigation.navigate('Payment', { paymentType: item.paymentMethod, tempOrderId: item.id, amountToPay: data.totalAmount });
+                  navigation.navigate('Payment', {
+                    paymentType: item.paymentMethod,
+                    tempOrderId: item.id,
+                    cartId: item.cartId,
+                    amountToPay: data.totalAmount,
+                    deliveryLat: item.deliveryAddressGpsLocation.lat,
+                    deliveryLng: item.deliveryAddressGpsLocation.lng,
+                  });
                 }, 100);
               }
             })

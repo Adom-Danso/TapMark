@@ -11,6 +11,7 @@ import {
   View,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AUTH_COLORS, AUTH_RADII, AUTH_SPACING } from '../auth/authTheme';
 import { usePaymentMethods } from '@/context/PaymentMethodsContext';
@@ -368,7 +369,12 @@ const PaymentMethodsScreen = (
 
       <Modal visible={addModalOpen} transparent animationType="fade" onRequestClose={() => setAddModalOpen(false)}>
         <View style={styles.modalOverlay}>
-          <View style={styles.modalCard}>
+          <KeyboardAwareScrollView
+            style={[styles.modalCard, { maxHeight: '85%' }]}
+            contentContainerStyle={{ paddingBottom: 8 }}
+            keyboardShouldPersistTaps="handled"
+            showsVerticalScrollIndicator={false}
+          >
             <Text style={styles.modalTitle}>Add method</Text>
             <Text style={styles.modalSubtitle}>Choose type and enter details.</Text>
 
@@ -483,7 +489,7 @@ const PaymentMethodsScreen = (
                 <Text style={styles.modalPrimaryText}>Add</Text>
               </TouchableOpacity>}
             </View>
-          </View>
+          </KeyboardAwareScrollView>
         </View>
       </Modal>
 

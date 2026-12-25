@@ -2,7 +2,6 @@ import React, { useMemo, useState, useEffect } from 'react';
 import {
   Image,
   Pressable,
-  ScrollView,
   StatusBar,
   StyleSheet,
   Text,
@@ -11,6 +10,7 @@ import {
   View,
   ActivityIndicator,
 } from 'react-native';
+import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AUTH_COLORS, AUTH_RADII, AUTH_SPACING } from '../auth/authTheme';
@@ -282,8 +282,9 @@ const ItemDetailsScreen = ({ route, navigation }: StoreItemDetailScreenProps) =>
           <Ionicons name="chevron-back" size={22} color={AUTH_COLORS.text} />
         </Pressable>
       </View>
-      <ScrollView
+      <KeyboardAwareScrollView
         showsVerticalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
         contentContainerStyle={[
           styles.scrollContent,
           { paddingTop: insets.top + 72, paddingBottom: insets.bottom + 120 },
@@ -581,7 +582,7 @@ const ItemDetailsScreen = ({ route, navigation }: StoreItemDetailScreenProps) =>
             )}
           </TouchableOpacity>
         </View>
-      </ScrollView>
+      </KeyboardAwareScrollView>
       <LoadingBackdrop
         visible={isLoading}
         message={"Adding to cart..."}

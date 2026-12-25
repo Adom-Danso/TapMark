@@ -20,6 +20,7 @@ export type Store = {
     ratingCount: number;
     averageRating: number;
     isOpen: boolean;
+    isOpenOverride?: boolean | null;
     coverPhoto: FileMetadata;
     workingHours: WorkingHours[];
     isAvailableOnHolidays: boolean;
