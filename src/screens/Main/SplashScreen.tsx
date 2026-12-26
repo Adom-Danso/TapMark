@@ -2,6 +2,7 @@ import React from "react"
 import NetInfo from "@react-native-community/netinfo"
 import { getTokens } from "@/utils/tokens"
 import { checkUserTokens } from "@/functions/auth/check-token"
+import { refreshAccessToken } from "@/functions/auth/refresh-access-token"
 import { SafeAreaView } from "react-native-safe-area-context"
 import { ImageBackground, Modal, StatusBar, StyleSheet, Text, TouchableOpacity, View } from "react-native"
 
@@ -43,6 +44,11 @@ function CustomSplashScreen(props: { navigation: any }) {
                 if (accessToken && refreshToken) {
                     // Tokens found, user is authenticated, now check if tokens are valid
                     await checkUserTokens();
+                    try {
+                        await refreshAccessToken();
+                    } catch {
+                        // Keep the existing session; the request interceptor handles expired tokens.
+                    }
                     setAuthSuccess(true)
                 } else {
                     // No tokens found, user is not authenticated

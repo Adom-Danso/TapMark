@@ -15,6 +15,7 @@ import { AUTH_COLORS, AUTH_RADII, AUTH_SPACING } from '../auth/authTheme';
 import { useProfile } from '@/context/ProfileContext';
 import { User } from '@/schemas/user';
 import { updateOneUser } from '@/functions/users/update-one-user';
+import { refreshAccessToken } from '@/functions/auth/refresh-access-token';
 import { useMutation } from '@tanstack/react-query';
 import { showToast } from '@/utils/notifications';
 import { saveProfileData } from '@/utils/profile';
@@ -82,15 +83,22 @@ const EditPersonalInfoScreen = ({ navigation }: { navigation: any }) => {
   async function updateUser(userUpdates: Partial<User>) {
     try {
       const response = await updateOneUser(profileData.id, userUpdates)
-      saveProfileData({
+      let latestUser = response.data
+      try {
+        const refreshed = await refreshAccessToken()
+        latestUser = refreshed.data
+      } catch (error: any) {
+        showToast("error", error.message || "Profile updated, but refreshing your session failed. Please try again.")
+      }
+      await saveProfileData({
         id: profileData.id,
-        email: response.data.email,
-        phone: response.data.phoneNumber,
-        firstName: response.data.firstName,
-        lastName: response.data.lastName,
-        otherNames: response.data.otherNames,
+        email: latestUser.email,
+        phone: latestUser.phoneNumber,
+        firstName: latestUser.firstName,
+        lastName: latestUser.lastName,
+        otherNames: latestUser.otherNames,
       });
-      return response.data
+      return latestUser
     } catch (error) {
       console.error('Error updating user:', error);
       throw error;
